@@ -1,0 +1,43 @@
+version: "3.9"
+
+services:
+  backend:
+    build: ./backend
+    container_name: meeting-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - WHISPER_MODEL=base
+      - WHISPER_DEVICE=cpu
+      - WHISPER_COMPUTE_TYPE=int8
+      - LLM_MODEL=mistralai/Mistral-7B-Instruct-v0.3
+      - LLM_MAX_NEW_TOKENS=1024
+      - LLM_LOAD_IN_4BIT=true
+      - HF_SUMMARY_MODEL=facebook/bart-large-cnn
+      - CORS_ORIGINS=http://localhost:5173,http://localhost:3000
+      # Required for gated models like Mistral — get a free token at
+      # https://huggingface.co/settings/tokens
+      - HUGGING_FACE_HUB_TOKEN=${HUGGING_FACE_HUB_TOKEN}
+    volumes:
+      - backend_uploads:/app/uploads
+      - hf_cache:/root/.cache/huggingface
+    # Uncomment to use a GPU (requires nvidia-container-toolkit on the host):
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+  frontend:
+    build: ./frontend
+    container_name: meeting-frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+volumes:
+  backend_uploads:
+  hf_cache:
